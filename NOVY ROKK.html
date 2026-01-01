@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Countdown</title>
+
+<style>
+body{
+    margin:0;
+    height:100vh;
+    font-family:Arial,sans-serif;
+    background:black;
+    color:white;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+}
+
+/* MAIN CENTER */
+#app{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:30px;
+    z-index:10;
+}
+
+/* SCREENS */
+#lang,#donate,#home,#mode,#countdown{
+    display:none;
+}
+
+#lang{display:flex;gap:30px;}
+#donate{display:flex;flex-direction:column;gap:15px;}
+#home,#mode,#countdown{gap:30px;}
+
+/* BUTTONS */
+button{
+    background:white;
+    color:black;
+    border:none;
+    padding:22px 48px;
+    font-size:26px;
+    font-weight:bold;
+    border-radius:10px;
+    cursor:pointer;
+}
+.small{
+    font-size:16px;
+    padding:10px 20px;
+    opacity:0.7;
+}
+
+/* COUNTDOWN */
+.unit{text-align:center}
+.flip{
+    width:190px;
+    height:270px;
+    background:#111;
+    border-radius:16px;
+    font-size:140px;
+    font-weight:bold;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+.label{margin-top:10px;color:#aaa}
+
+/* CANVAS */
+canvas{
+    position:absolute;
+    top:0;
+    left:0;
+    pointer-events:none;
+}
+</style>
+</head>
+
+<body>
+
+<div id="app">
+
+<!-- LANGUAGE -->
+<div id="lang">
+    <button onclick="setLang('en')">English</button>
+    <button onclick="setLang('sk')">Slovenčina</button>
+    <button onclick="setLang('de')">Deutsch</button>
+</div>
+
+<!-- DONATE -->
+<div id="donate">
+    <button onclick="donate()">DONATE</button>
+    <button class="small" onclick="skipDonate()">no thanks :)</button>
+</div>
+
+<!-- LOGIN -->
+<div id="home">
+    <button id="loginBtn"></button>
+    <button id="skipBtn"></button>
+</div>
+
+<!-- MODE -->
+<div id="mode">
+    <button id="nyBtn"></button>
+    <button id="cnyBtn"></button>
+</div>
+
+<div id="countdown"></div>
+
+</div>
+
+<canvas id="snow"></canvas>
+<canvas id="fire"></canvas>
+
+<script>
+let T={};
+
+const LANG={
+en:{login:"Log in",skip:"Skip",ny:"New Year",cny:"Chinese New Year",
+days:"DAYS",hours:"HOURS",mins:"MINUTES",secs:"SECONDS",months:"MONTHS"},
+sk:{login:"Prihlásiť sa",skip:"Preskočiť",ny:"Nový rok",cny:"Čínsky nový rok",
+days:"DNI",hours:"HODINY",mins:"MINÚTY",secs:"SEKUNDY",months:"MESIACE"},
+de:{login:"Anmelden",skip:"Überspringen",ny:"Neujahr",cny:"Chinesisches Neujahr",
+days:"TAGE",hours:"STUNDEN",mins:"MINUTEN",secs:"SEKUNDEN",months:"MONATE"}
+};
+
+/* START */
+lang.style.display="flex";
+
+function setLang(l){
+    T=LANG[l];
+    lang.style.display="none";
+    donate.style.display="flex";
+
+    loginBtn.textContent=T.login;
+    skipBtn.textContent=T.skip;
+    nyBtn.textContent=T.ny;
+    cnyBtn.textContent=T.cny;
+}
+
+function donate(){
+    window.open(
+      "https://www.paypal.com/donate/?hosted_button_id=WK44D3FM7BQS6",
+      "_blank"
+    );
+}
+
+function skipDonate(){
+    donate.style.display="none";
+    home.style.display="flex";
+}
+
+loginBtn.onclick=()=>location.href="https://accounts.google.com/AccountChooser";
+skipBtn.onclick=()=>{home.style.display="none";mode.style.display="flex";};
+nyBtn.onclick=()=>startNY();
+cnyBtn.onclick=()=>startCNY();
+
+function build(units){
+    mode.style.display="none";
+    countdown.innerHTML="";
+    countdown.style.display="flex";
+    units.forEach(u=>{
+        countdown.innerHTML+=`
+        <div class="unit">
+            <div class="flip" id="${u.id}">00</div>
+            <div class="label">${u.label}</div>
+        </div>`;
+    });
+}
+
+function startNY(){
+    build([
+      {id:"d",label:T.days},
+      {id:"h",label:T.hours},
+      {id:"m",label:T.mins},
+      {id:"s",label:T.secs}
+    ]);
+    setInterval(()=>{
+        let now=new Date();
+        let target=new Date(now.getFullYear(),11,31,23,59,59);
+        let diff=target-now;
+        d.textContent=Math.floor(diff/86400000);
+        h.textContent=Math.floor(diff/3600000)%24;
+        m.textContent=Math.floor(diff/60000)%60;
+        s.textContent=Math.floor(diff/1000)%60;
+    },1000);
+}
+
+function startCNY(){
+    build([
+      {id:"mo",label:T.months},
+      {id:"d",label:T.days},
+      {id:"h",label:T.hours},
+      {id:"m",label:T.mins},
+      {id:"s",label:T.secs}
+    ]);
+    const target=new Date(2026,1,17);
+    setInterval(()=>{
+        let diff=target-new Date();
+        mo.textContent=Math.floor(diff/(1000*60*60*24*30));
+        d.textContent=Math.floor(diff/(1000*60*60*24))%30;
+        h.textContent=Math.floor(diff/(1000*60*60))%24;
+        m.textContent=Math.floor(diff/(1000*60))%60;
+        s.textContent=Math.floor(diff/1000)%60;
+    },1000);
+}
+
+/* SNOW */
+const snow=document.getElementById("snow");
+const sctx=snow.getContext("2d");
+snow.width=innerWidth; snow.height=innerHeight;
+let flakes=[...Array(200)].map(()=>({x:Math.random()*snow.width,y:Math.random()*snow.height,r:Math.random()*3+1}));
+(function snowAnim(){
+    sctx.clearRect(0,0,snow.width,snow.height);
+    sctx.fillStyle="white";
+    flakes.forEach(f=>{
+        f.y+=1;if(f.y>snow.height)f.y=0;
+        sctx.beginPath();sctx.arc(f.x,f.y,f.r,0,6.28);sctx.fill();
+    });
+    requestAnimationFrame(snowAnim);
+})();
+</script>
+</body>
+</html>
